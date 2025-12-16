@@ -10,23 +10,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Component
-public class MySqlCategoryDao extends MySqlDaoBase implements CategoryDao
-{
-    public MySqlCategoryDao(DataSource dataSource)
-    {
+public class MySqlCategoryDao extends MySqlDaoBase implements CategoryDao {
+    public MySqlCategoryDao(DataSource dataSource) {
         super(dataSource);
     }
 
     @Override
-    public List<Category> getAllCategories()
-    {
+    public List<Category> getAllCategories() {
         // get all categories
-        return null;
+        List<Category> categories = new ArrayList<>();
+        String query = "SELECT category_id, name, description FROM categories";
+
+        try( Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(query);
+             ResultSet results = statement.executeQuery()
+        ) {
+            while (results.next()){
+                categories.add(mapRow(results));
+
+            }
+        }
+        catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return categories;
     }
 
     @Override
-    public Category getById(int categoryId)
-    {
+    public Category getById(int categoryId) {
         // get category by id
         String query = """
                 SELECT * FROM categories
@@ -54,8 +65,7 @@ public class MySqlCategoryDao extends MySqlDaoBase implements CategoryDao
     }
 
     @Override
-    public Category create(Category category)
-    {
+    public Category create(Category category) {
         // create a new category
         String query = "INSERT INTO categories ( name, description) VALUES (?,?);";
 
@@ -86,15 +96,48 @@ public class MySqlCategoryDao extends MySqlDaoBase implements CategoryDao
     }
 
     @Override
-    public void update(int categoryId, Category category)
-    {
+    public void update(int categoryId, Category category) {
         // update category
+        String query = """
+    UPDATE categories
+    SET name = ?, description = ?
+    WHERE category_id = ?;
+    """;
+
+        try(
+                Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(query))
+
+        {
+            //the parameters
+            statement.setString(1, category.getName());
+            statement.setString(2, category.getDescription());
+            statement.setInt(3, categoryId);
+            statement.executeUpdate();
+
+        } catch(SQLException e){
+            throw new RuntimeException(e);
+        }
     }
+
+
+
 
     @Override
     public void delete(int categoryId)
     {
         // delete category
+        String query = """
+                DELETE FROM categories WHERE category_id = ?;
+        """;
+
+        try(
+                Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(query);
+        ){
+            statement.setInt(1,categoryId);
+            statement.executeUpdate();
+        }catch(SQLException e){}
     }
 
     private Category mapRow(ResultSet row) throws SQLException
